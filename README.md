@@ -240,11 +240,6 @@ Controller (REST API) → Service (Business Logic) → Repository (Data Access) 
          ↕DTO                    ↕Entity                    ↕Entity
 ```
 
-### 13. Swagger / OpenAPI
-- `springdoc-openapi-starter-webmvc-ui` dependency
-- `@Tag`, `@Operation` annotations on controllers
-- Auto-generated API docs at `http://localhost:8080/swagger-ui.html`
-
 ---
 
 ## 🚀 How to Run
@@ -268,7 +263,6 @@ Controller (REST API) → Service (Business Logic) → Repository (Data Access) 
 4. **Open browser**:
    - Login: `http://localhost:8080/login.html`
    - Credentials: `admin` / `admin123`
-   - Swagger: `http://localhost:8080/swagger-ui.html`
 
 ---
 
@@ -293,5 +287,4 @@ Controller (REST API) → Service (Business Logic) → Repository (Data Access) 
 ✔️ Bean Validation  
 ✔️ File Upload with MultipartFile  
 ✔️ Layered Architecture (Controller → Service → Repository)  
-✔️ Frontend-Backend Integration (Fetch API)  
-✔️ Swagger/OpenAPI Documentation  
+✔️ Frontend-Backend Integration (Fetch API)   
