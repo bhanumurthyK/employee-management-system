@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMS - Departments</title>
+    <!-- Outfit Font & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>👔 EMS PRO</h2>
+            <span>Enterprise Suite</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html"><i class="fa-solid fa-chart-pie"></i> Dashboard</a></li>
+            <li><a href="departments.html" class="active"><i class="fa-solid fa-building"></i> Departments</a></li>
+            <li><a href="employees.html"><i class="fa-solid fa-users"></i> Employees</a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <button class="btn-logout" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <div>
+                <h1>Departments</h1>
+                <p class="text-muted" style="font-size: 0.95rem; margin-top: 4px;">Organize and manage business departments</p>
+            </div>
+            <button class="btn btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> Add Department</button>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="section-card">
+            <div class="section-card-header">
+                <h3 id="tableTitle">All Departments</h3>
+                <div class="toolbar">
+                    <input type="text" id="searchInput" class="search-input" placeholder="Search by name or location..."
+                           oninput="debounceSearch()">
+                    <select id="sortBy" class="form-control" style="width: auto;" onchange="loadDepartments()">
+                        <option value="departmentName">Name</option>
+                        <option value="location">Location</option>
+                    </select>
+                    <button class="btn btn-secondary btn-sm" id="sortDirBtn" onclick="toggleSortDir()"><i class="fa-solid fa-arrow-up"></i> ASC</button>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th onclick="setSortBy('departmentName')">Department Name <i class="fa-solid fa-sort"></i></th>
+                            <th onclick="setSortBy('location')">Location <i class="fa-solid fa-sort"></i></th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="deptBody">
+                        <tr><td colspan="4" class="text-center text-muted" style="padding: 30px;">Loading data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination" id="paginationContainer"></div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal Form -->
+<div id="deptModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Add Department</h3>
+            <button class="close-btn" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="deptForm" onsubmit="saveDepartment(event)">
+            <input type="hidden" id="deptId">
+            <div class="form-group">
+                <label for="deptName">Department Name *</label>
+                <input type="text" id="deptName" class="form-control" required minlength="2" maxlength="50" placeholder="e.g. Quality Assurance">
+            </div>
+            <div class="form-group">
+                <label for="deptLocation">Location</label>
+                <input type="text" id="deptLocation" class="form-control" placeholder="e.g. Building B, Room 402">
+            </div>
+            <div class="d-flex gap-2 mt-2" style="justify-content: flex-end;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+    let currentPage = 0;
+    let pageSize = 10;
+    let totalPages = 0;
+    let sortBy = 'departmentName';
+    let sortDir = 'asc';
+    let search = '';
+    let searchTimer = null;
+    let isEditMode = false;
+
+    document.addEventListener('DOMContentLoaded', loadDepartments);
+
+    function debounceSearch() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+            search = document.getElementById('searchInput').value;
+            currentPage = 0;
+            loadDepartments();
+        }, 400);
+    }
+
+    function setSortBy(col) {
+        sortBy = col;
+        document.getElementById('sortBy').value = col;
+        loadDepartments();
+    }
+
+    function toggleSortDir() {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        const btn = document.getElementById('sortDirBtn');
+        btn.innerHTML = sortDir === 'asc' ? '<i class="fa-solid fa-arrow-up"></i> ASC' : '<i class="fa-solid fa-arrow-down"></i> DESC';
+        loadDepartments();
+    }
+
+    async function loadDepartments() {
+        sortBy = document.getElementById('sortBy').value;
+        search = document.getElementById('searchInput').value;
+        const url = `/api/departments?page=${currentPage}&size=${pageSize}&sortBy=${sortBy}&sortDir=${sortDir}&search=${encodeURIComponent(search)}`;
+        try {
+            const data = await fetchAPI(url);
+            renderTable(data.content || []);
+            totalPages = data.totalPages || 0;
+            renderPagination(data.totalElements, data.page);
+            document.getElementById('tableTitle').textContent =
+                search ? `Search results for "${search}" (${data.totalElements} found)` : `All Departments (${data.totalElements})`;
+        } catch (e) {
+            showAlert('Failed to load departments: ' + e.message, 'error');
+        }
+    }
+
+    function renderTable(departments) {
+        const tbody = document.getElementById('deptBody');
+        tbody.innerHTML = '';
+        if (departments.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted" style="padding: 30px;">No departments found matching search criteria.</td></tr>';
+            return;
+        }
+        departments.forEach(dept => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><span class="text-muted" style="font-weight: 500;">#${dept.id}</span></td>
+                <td><strong>${dept.departmentName}</strong></td>
+                <td>${dept.location || '<span class="text-muted">—</span>'}</td>
+                <td>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-secondary" onclick='editDepartment(${JSON.stringify(dept)})'><i class="fa-solid fa-pen-to-square"></i> Edit</button>
+                        <button class="btn btn-sm btn-danger" onclick='deleteDepartment(${dept.id}, "${dept.departmentName}")'><i class="fa-solid fa-trash-can"></i> Delete</button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderPagination(total, page) {
+        const container = document.getElementById('paginationContainer');
+        container.innerHTML = '';
+        if (totalPages <= 1) return;
+
+        const info = document.createElement('span');
+        info.className = 'pagination-info';
+        info.textContent = `Showing page ${page + 1} of ${totalPages} (${total} entries)`;
+        container.appendChild(info);
+
+        const prevBtn = document.createElement('button');
+        prevBtn.className = 'pagination-btn';
+        prevBtn.innerHTML = '<i class="fa-solid fa-angle-left"></i>';
+        prevBtn.disabled = currentPage === 0;
+        prevBtn.onclick = () => { currentPage--; loadDepartments(); };
+        container.appendChild(prevBtn);
+
+        for (let i = 0; i < Math.min(totalPages, 5); i++) {
+            const btn = document.createElement('button');
+            btn.className = 'pagination-btn' + (i === currentPage ? ' active' : '');
+            btn.textContent = i + 1;
+            btn.onclick = () => { currentPage = i; loadDepartments(); };
+            container.appendChild(btn);
+        }
+
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'pagination-btn';
+        nextBtn.innerHTML = '<i class="fa-solid fa-angle-right"></i>';
+        nextBtn.disabled = currentPage >= totalPages - 1;
+        nextBtn.onclick = () => { currentPage++; loadDepartments(); };
+        container.appendChild(nextBtn);
+    }
+
+    function openModal() {
+        isEditMode = false;
+        document.getElementById('deptForm').reset();
+        document.getElementById('deptId').value = '';
+        document.getElementById('modalTitle').textContent = 'Add Department';
+        document.getElementById('deptModal').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('deptModal').classList.remove('active');
+    }
+
+    function editDepartment(dept) {
+        isEditMode = true;
+        document.getElementById('modalTitle').textContent = 'Edit Department';
+        document.getElementById('deptId').value = dept.id;
+        document.getElementById('deptName').value = dept.departmentName;
+        document.getElementById('deptLocation').value = dept.location || '';
+        document.getElementById('deptModal').classList.add('active');
+    }
+
+    async function saveDepartment(e) {
+        e.preventDefault();
+        const payload = {
+            departmentName: document.getElementById('deptName').value,
+            location: document.getElementById('deptLocation').value
+        };
+        const id = document.getElementById('deptId').value;
+        try {
+            if (isEditMode) {
+                await fetchAPI(`/api/departments/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+                showAlert('Department updated successfully!', 'success');
+            } else {
+                await fetchAPI('/api/departments', { method: 'POST', body: JSON.stringify(payload) });
+                showAlert('Department created successfully!', 'success');
+            }
+            closeModal();
+            loadDepartments();
+        } catch (e) {
+            showAlert('Error: ' + e.message, 'error');
+        }
+    }
+
+    async function deleteDepartment(id, name) {
+        if (!confirm(`Delete department "${name}"? Note: Linked employees will need department reassignment.`)) return;
+        try {
+            await fetchAPI(`/api/departments/${id}`, { method: 'DELETE' });
+            showAlert('Department deleted successfully.', 'success');
+            if (currentPage > 0 && currentPage >= totalPages - 1) currentPage--;
+            loadDepartments();
+        } catch (e) {
+            showAlert('Error: ' + e.message, 'error');
+        }
+    }
+</script>
+</body>
+</html>

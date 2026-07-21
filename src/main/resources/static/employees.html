@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMS - Employees</title>
+    <!-- Outfit Font & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>👔 EMS PRO</h2>
+            <span>Enterprise Suite</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html"><i class="fa-solid fa-chart-pie"></i> Dashboard</a></li>
+            <li><a href="departments.html"><i class="fa-solid fa-building"></i> Departments</a></li>
+            <li><a href="employees.html" class="active"><i class="fa-solid fa-users"></i> Employees</a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <button class="btn-logout" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <div>
+                <h1>Employees</h1>
+                <p class="text-muted" style="font-size: 0.95rem; margin-top: 4px;">Search, filter, and manage staff records</p>
+            </div>
+            <button class="btn btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> Add Employee</button>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div class="section-card">
+            <div class="section-card-header">
+                <h3 id="tableTitle">All Employees</h3>
+                <div class="toolbar">
+                    <input type="text" id="searchInput" class="search-input" placeholder="Search name or email..."
+                           oninput="debounceSearch()">
+                    <select id="filterDept" class="form-control" style="width: auto;" onchange="loadEmployees()">
+                        <option value="">All Departments</option>
+                    </select>
+                    <select id="sortBy" class="form-control" style="width: auto;" onchange="loadEmployees()">
+                        <option value="firstName">Sort: First Name</option>
+                        <option value="lastName">Sort: Last Name</option>
+                        <option value="salary">Sort: Salary</option>
+                        <option value="joiningDate">Sort: Joining Date</option>
+                    </select>
+                    <button class="btn btn-secondary btn-sm" id="sortDirBtn" onclick="toggleSortDir()"><i class="fa-solid fa-arrow-up"></i> ASC</button>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Employee Details</th>
+                            <th>Email Address</th>
+                            <th>Department</th>
+                            <th onclick="setSortBy('salary')" style="cursor: pointer;">Salary <i class="fa-solid fa-sort"></i></th>
+                            <th onclick="setSortBy('joiningDate')" style="cursor: pointer;">Joined <i class="fa-solid fa-sort"></i></th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="empBody">
+                        <tr><td colspan="6" class="text-center text-muted" style="padding: 30px;">Loading data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination" id="paginationContainer"></div>
+        </div>
+    </main>
+</div>
+
+<!-- Add/Edit Employee Modal -->
+<div id="empModal" class="modal">
+    <div class="modal-content" style="max-width: 620px;">
+        <div class="modal-header">
+            <h3 id="modalTitle">Add Employee</h3>
+            <button class="close-btn" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="empForm" onsubmit="saveEmployee(event)">
+            <input type="hidden" id="empId">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="firstName">First Name *</label>
+                    <input type="text" id="firstName" class="form-control" required placeholder="Alice">
+                </div>
+                <div class="form-group">
+                    <label for="lastName">Last Name *</label>
+                    <input type="text" id="lastName" class="form-control" required placeholder="Johnson">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="email">Email Address *</label>
+                <input type="email" id="email" class="form-control" required placeholder="alice.johnson@ems.com">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="text" id="phone" class="form-control" placeholder="e.g. 9876543210">
+                </div>
+                <div class="form-group">
+                    <label for="salary">Monthly Salary (₹)</label>
+                    <input type="number" id="salary" class="form-control" step="0.01" placeholder="e.g. 85000">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="joiningDate">Joining Date</label>
+                    <input type="date" id="joiningDate" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="departmentId">Department Assignment *</label>
+                    <select id="departmentId" class="form-control" required>
+                        <option value="">Select Department</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Profile Photo</label>
+                <div class="photo-preview-wrap">
+                    <div class="photo-placeholder" id="photoPlaceholder"><i class="fa-solid fa-camera"></i></div>
+                    <img src="" alt="Preview" class="photo-preview" id="photoPreview" style="display: none;">
+                    <div>
+                        <input type="file" id="photoFile" accept="image/*" onchange="previewPhoto(event)"
+                               class="form-control" style="width: auto;">
+                        <small class="text-muted" style="display: block; margin-top: 4px;">Max file size: 5MB. Formats: JPG, PNG, GIF</small>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-2" style="justify-content: flex-end;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="saveBtn">Save Employee</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+    let currentPage = 0, pageSize = 10, totalPages = 0;
+    let sortBy = 'firstName', sortDir = 'asc';
+    let search = '', searchTimer = null;
+    let isEditMode = false;
+    let departmentsList = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await loadDepartmentDropdowns();
+        await loadEmployees();
+    });
+
+    async function loadDepartmentDropdowns() {
+        try {
+            departmentsList = await fetchAPI('/api/departments/all');
+            const filterSelect = document.getElementById('filterDept');
+            const modalSelect = document.getElementById('departmentId');
+            
+            // Clear existing options, leaving index 0
+            while (filterSelect.options.length > 1) filterSelect.remove(1);
+            while (modalSelect.options.length > 1) modalSelect.remove(1);
+
+            departmentsList.forEach(dept => {
+                const opt1 = new Option(dept.departmentName, dept.id);
+                const opt2 = new Option(dept.departmentName, dept.id);
+                filterSelect.appendChild(opt1);
+                modalSelect.appendChild(opt2);
+            });
+        } catch (e) {
+            showAlert('Could not load departments for dropdown: ' + e.message, 'error');
+        }
+    }
+
+    function debounceSearch() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+            search = document.getElementById('searchInput').value;
+            currentPage = 0;
+            loadEmployees();
+        }, 400);
+    }
+
+    function setSortBy(col) {
+        sortBy = col;
+        document.getElementById('sortBy').value = col;
+        loadEmployees();
+    }
+
+    function toggleSortDir() {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        const btn = document.getElementById('sortDirBtn');
+        btn.innerHTML = sortDir === 'asc' ? '<i class="fa-solid fa-arrow-up"></i> ASC' : '<i class="fa-solid fa-arrow-down"></i> DESC';
+        loadEmployees();
+    }
+
+    async function loadEmployees() {
+        sortBy = document.getElementById('sortBy').value;
+        search = document.getElementById('searchInput').value;
+        const deptId = document.getElementById('filterDept').value;
+        let url = `/api/employees?page=${currentPage}&size=${pageSize}&sortBy=${sortBy}&sortDir=${sortDir}&search=${encodeURIComponent(search)}`;
+        if (deptId) url += `&departmentId=${deptId}`;
+
+        try {
+            const data = await fetchAPI(url);
+            renderTable(data.content || []);
+            totalPages = data.totalPages || 0;
+            renderPagination(data.totalElements, data.page);
+            document.getElementById('tableTitle').textContent =
+                search ? `Search results for "${search}" (${data.totalElements} found)` : `All Employees (${data.totalElements})`;
+        } catch (e) {
+            showAlert('Failed to load employees: ' + e.message, 'error');
+        }
+    }
+
+    function renderTable(employees) {
+        const tbody = document.getElementById('empBody');
+        tbody.innerHTML = '';
+        if (employees.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding: 30px;">No employees found matching search filters.</td></tr>';
+            return;
+        }
+        employees.forEach(emp => {
+            const initials = (emp.firstName[0] + emp.lastName[0]).toUpperCase();
+            const avatarHtml = emp.photo
+                ? `<img src="${emp.photo}" class="avatar" alt="${initials}">`
+                : `<span class="avatar-placeholder">${initials}</span>`;
+            
+            const salary = emp.salary ? `₹${Number(emp.salary).toLocaleString('en-IN')}` : '—';
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>
+                    <div class="user-profile-cell">
+                        ${avatarHtml}
+                        <div>
+                            <div class="fw-600">${emp.firstName} ${emp.lastName}</div>
+                            <div class="text-muted" style="font-size: 0.8rem;">${emp.phone || '<i class="fa-solid fa-minus"></i>'}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${emp.email}</td>
+                <td><span class="badge badge-primary">${emp.departmentName || '—'}</span></td>
+                <td><span style="font-weight: 500; color: #10b981;">${salary}</span></td>
+                <td>${emp.joiningDate || '—'}</td>
+                <td>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-secondary" onclick='editEmployee(${JSON.stringify(emp).replace(/'/g,"&#39;")})'><i class="fa-solid fa-pen-to-square"></i> Edit</button>
+                        <button class="btn btn-sm btn-danger" onclick='deleteEmployee(${emp.id})'><i class="fa-solid fa-trash-can"></i> Delete</button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderPagination(total, page) {
+        const container = document.getElementById('paginationContainer');
+        container.innerHTML = '';
+        if (totalPages <= 1) return;
+
+        const info = document.createElement('span');
+        info.className = 'pagination-info';
+        info.textContent = `Showing page ${page + 1} of ${totalPages} (${total} entries)`;
+        container.appendChild(info);
+
+        const prev = document.createElement('button');
+        prev.className = 'pagination-btn';
+        prev.innerHTML = '<i class="fa-solid fa-angle-left"></i>';
+        prev.disabled = currentPage === 0;
+        prev.onclick = () => { currentPage--; loadEmployees(); };
+        container.appendChild(prev);
+
+        for (let i = 0; i < Math.min(totalPages, 5); i++) {
+            const btn = document.createElement('button');
+            btn.className = 'pagination-btn' + (i === currentPage ? ' active' : '');
+            btn.textContent = i + 1;
+            btn.onclick = () => { currentPage = i; loadEmployees(); };
+            container.appendChild(btn);
+        }
+
+        const next = document.createElement('button');
+        next.className = 'pagination-btn';
+        next.innerHTML = '<i class="fa-solid fa-angle-right"></i>';
+        next.disabled = currentPage >= totalPages - 1;
+        next.onclick = () => { currentPage++; loadEmployees(); };
+        container.appendChild(next);
+    }
+
+    function previewPhoto(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const preview = document.getElementById('photoPreview');
+        const placeholder = document.getElementById('photoPlaceholder');
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+        placeholder.style.display = 'none';
+    }
+
+    function openModal() {
+        isEditMode = false;
+        document.getElementById('empForm').reset();
+        document.getElementById('empId').value = '';
+        document.getElementById('modalTitle').textContent = 'Add Employee';
+        document.getElementById('photoPreview').style.display = 'none';
+        document.getElementById('photoPlaceholder').style.display = 'flex';
+        document.getElementById('empModal').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('empModal').classList.remove('active');
+    }
+
+    function editEmployee(emp) {
+        isEditMode = true;
+        document.getElementById('modalTitle').textContent = 'Edit Employee';
+        document.getElementById('empId').value = emp.id;
+        document.getElementById('firstName').value = emp.firstName;
+        document.getElementById('lastName').value = emp.lastName;
+        document.getElementById('email').value = emp.email;
+        document.getElementById('phone').value = emp.phone || '';
+        document.getElementById('salary').value = emp.salary || '';
+        document.getElementById('joiningDate').value = emp.joiningDate || '';
+        document.getElementById('departmentId').value = emp.departmentId || '';
+
+        const preview = document.getElementById('photoPreview');
+        const placeholder = document.getElementById('photoPlaceholder');
+        if (emp.photo) {
+            preview.src = emp.photo;
+            preview.style.display = 'block';
+            placeholder.style.display = 'none';
+        } else {
+            preview.style.display = 'none';
+            placeholder.style.display = 'flex';
+        }
+        document.getElementById('empModal').classList.add('active');
+    }
+
+    async function saveEmployee(e) {
+        e.preventDefault();
+        const id = document.getElementById('empId').value;
+        const saveBtn = document.getElementById('saveBtn');
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+
+        const payload = {
+            firstName: document.getElementById('firstName').value,
+            lastName: document.getElementById('lastName').value,
+            email: document.getElementById('email').value,
+            phone: document.getElementById('phone').value || null,
+            salary: document.getElementById('salary').value || null,
+            joiningDate: document.getElementById('joiningDate').value || null,
+            departmentId: parseInt(document.getElementById('departmentId').value)
+        };
+
+        try {
+            let savedEmployee;
+            if (isEditMode) {
+                savedEmployee = await fetchAPI(`/api/employees/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+                showAlert('Employee record updated successfully!', 'success');
+            } else {
+                savedEmployee = await fetchAPI('/api/employees', { method: 'POST', body: JSON.stringify(payload) });
+                showAlert('Employee record created successfully!', 'success');
+            }
+
+            // Perform image upload upload if one is selected
+            const photoFile = document.getElementById('photoFile').files[0];
+            if (photoFile && savedEmployee && savedEmployee.id) {
+                const formData = new FormData();
+                formData.append('photo', photoFile);
+                await fetchAPI(`/api/employees/${savedEmployee.id}/photo`, {
+                    method: 'POST',
+                    body: formData
+                });
+            }
+
+            closeModal();
+            loadEmployees();
+        } catch (err) {
+            showAlert('Error: ' + err.message, 'error');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save Employee';
+        }
+    }
+
+    async function deleteEmployee(id) {
+        if (!confirm('Are you sure you want to delete this employee record?')) return;
+        try {
+            await fetchAPI(`/api/employees/${id}`, { method: 'DELETE' });
+            showAlert('Employee record deleted successfully.', 'success');
+            if (currentPage > 0 && currentPage >= totalPages - 1) currentPage--;
+            loadEmployees();
+        } catch (e) {
+            showAlert('Error: ' + e.message, 'error');
+        }
+    }
+</script>
+</body>
+</html>
