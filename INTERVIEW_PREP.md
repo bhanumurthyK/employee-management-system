@@ -8,7 +8,7 @@ This guide is designed to prepare you for technical interviews. It contains deta
 
 Below is the color-coded project structure representing a classic multi-layered Java web application structure.
 
-![Project Structure Diagram](C:\Users\kotta\.gemini\antigravity-ide\brain\06cd2acd-fc0b-45e9-ac4b-d1434a83e505\ems_project_structure_1782906856729.png)
+![Project Structure Diagram](docs/images/ems_project_structure.png)
 
 ---
 
@@ -16,7 +16,7 @@ Below is the color-coded project structure representing a classic multi-layered 
 
 The application models a relationship between two tables: `department` and `employee`. It is a **One-to-Many** relationship: one department can contain multiple employees, but each employee belongs to exactly one department.
 
-![Database Design ERD](C:\Users\kotta\.gemini\antigravity-ide\brain\06cd2acd-fc0b-45e9-ac4b-d1434a83e505\ems_database_design_1782906823239.png)
+![Database Design ERD](docs/images/ems_database_design.png)
 
 ---
 
@@ -24,7 +24,8 @@ The application models a relationship between two tables: `department` and `empl
 
 This diagram illustrates how requests travel through the application layer by layer:
 
-![Application Architecture](C:\Users\kotta\.gemini\antigravity-ide\brain\06cd2acd-fc0b-45e9-ac4b-d1434a83e505\ems_architecture_flow_1782906883449.png)
+![Application Architecture](docs/images/ems_architecture_flow.png)
+
 
 ---
 

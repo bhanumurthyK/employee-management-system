@@ -7,6 +7,8 @@
 
 ## 📁 Project Structure
 
+![Project Structure Diagram](docs/images/ems_project_structure.png)
+
 ```
 employee-management-system/
 │
@@ -73,6 +75,15 @@ employee-management-system/
 ---
 
 ## 🗄️ Database Design
+
+![Database Design ERD](docs/images/ems_database_design.png)
+
+---
+
+## 🏗️ Application Architecture
+
+![Application Architecture Flow](docs/images/ems_architecture_flow.png)
+
 
 ```
 ┌─────────────────────┐          ┌──────────────────────────┐
